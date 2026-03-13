@@ -7,8 +7,9 @@ const router = express.Router();
 router.get('/', (req, res) => {
   const { department } = req.query;
   try {
-    const employees = department && department.trim()
-      ? db.prepare('SELECT * FROM employees WHERE department = ? ORDER BY name ASC').all(department.trim())
+    const dept = department && department.trim();
+    const employees = dept
+      ? db.prepare('SELECT * FROM employees WHERE department = ? ORDER BY name ASC').all(dept)
       : db.prepare('SELECT * FROM employees ORDER BY name ASC').all();
     res.json(employees);
   } catch (err) {
@@ -56,11 +57,10 @@ router.put('/:id', (req, res) => {
     return res.status(400).json({ error: 'All fields (name, email, department, role, hire_date) are required.' });
   }
   try {
-    const existing = db.prepare('SELECT id FROM employees WHERE id = ?').get(req.params.id);
-    if (!existing) return res.status(404).json({ error: 'Employee not found.' });
-    db.prepare(
+    const result = db.prepare(
       'UPDATE employees SET name = ?, email = ?, department = ?, role = ?, hire_date = ? WHERE id = ?'
     ).run(name.trim(), email.trim(), department.trim(), role.trim(), hire_date.trim(), req.params.id);
+    if (result.changes === 0) return res.status(404).json({ error: 'Employee not found.' });
     const updated = db.prepare('SELECT * FROM employees WHERE id = ?').get(req.params.id);
     res.json(updated);
   } catch (err) {
@@ -74,9 +74,8 @@ router.put('/:id', (req, res) => {
 // DELETE /api/employees/:id
 router.delete('/:id', (req, res) => {
   try {
-    const existing = db.prepare('SELECT id FROM employees WHERE id = ?').get(req.params.id);
-    if (!existing) return res.status(404).json({ error: 'Employee not found.' });
-    db.prepare('DELETE FROM employees WHERE id = ?').run(req.params.id);
+    const result = db.prepare('DELETE FROM employees WHERE id = ?').run(req.params.id);
+    if (result.changes === 0) return res.status(404).json({ error: 'Employee not found.' });
     res.status(204).send();
   } catch (err) {
     console.error('DELETE /employees/:id error:', err);

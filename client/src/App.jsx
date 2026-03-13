@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee } from './api';
 import Modal from './components/Modal';
 import EmployeeForm from './components/EmployeeForm';
@@ -18,7 +18,7 @@ export default function App() {
   const [deletingEmployee, setDeletingEmployee] = useState(null);
   const [confirming, setConfirming] = useState(false);
 
-  async function loadEmployees() {
+  const loadEmployees = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -29,9 +29,9 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [departmentFilter]);
 
-  useEffect(() => { loadEmployees(); }, [departmentFilter]);
+  useEffect(() => { loadEmployees(); }, [loadEmployees]);
 
   const filteredEmployees = employees.filter(emp => {
     if (!search.trim()) return true;
